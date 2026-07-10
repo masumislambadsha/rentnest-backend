@@ -30,7 +30,7 @@ app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
 
 app.get("/", (req: Request, res: Response) => {
-    res.send("RentNest API is running");
+    res.json({message :"RentNest API is running"});
 });
 
 app.use("/api/auth", authRoutes);
