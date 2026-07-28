@@ -1,223 +1,131 @@
-# RentNest 🏠 — Rental Property Marketplace API
+# Assignment 5 - Frontend Project 
 
-Backend API for a rental property marketplace. Landlords list properties, tenants browse & request rentals, payments are processed via **Stripe**, and admins moderate the platform.
+## 🔍 Find Your Assignment
 
-Built for **Assignment 4 (B7A4)** — Programming Hero Next Level Web Development.
+> 💡 Check your Student ID by clicking your **profile image** on the [Programming Hero Website](https://web.programming-hero.com/profile).
 
----
-
-## Tech Stack
-
-- **Node.js + Express** — REST API
-- **TypeScript**
-- **PostgreSQL + Prisma ORM**
-- **JWT** — access & refresh tokens (httpOnly cookies)
-- **Stripe** — payment processing
-- **Zod** — request validation
+| Last Digit of Student ID | Assignment |
+|:------------------------:|------------|
+| **0, 1, 2, 3** | [RentNest](./1-RentNest-Frontend.md) 🏠 |
+| **4, 5, 6** | [GearUp](./2-GearUp-Frontend.md) 🏋️ |
+| **7, 8, 9** | [FixItNow](./3-FixItNow-Frontend.md) 🔧 |
 
 ---
 
-## Roles
+## ⚠️ Mandatory Requirements
 
-| Role | Description |
-|------|-------------|
-| `TENANT` | Browses properties, submits rental requests, pays rent, leaves reviews |
-| `LANDLORD` | Lists properties, approves/rejects rental requests |
-| `ADMIN` | Manages users, oversees listings & rentals, manages categories |
-
-Users choose `TENANT` or `LANDLORD` at registration. `ADMIN` accounts are seeded, not self-registered.
-
----
-
-## Getting Started
-
-### 1. Clone & Install
-
-```bash
-git clone https://github.com/<your-username>/rentnest-backend.git
-cd rentnest-backend
-npm install
-```
-
-### 2. Environment Variables
-
-Copy `.env.example` to `.env` and fill in the values:
-
-```bash
-cp .env.example .env
-```
-
-| Variable | Description |
-|---|---|
-| `DATABASE_URL` | Postgres connection string (Neon/Supabase/Railway all work) |
-| `PORT` | Port to run the server on (default `5000`) |
-| `APP_URL` | Base URL used for Stripe redirect URLs |
-| `JWT_ACCESS_SECRET` / `JWT_REFRESH_SECRET` | Any long random strings |
-| `STRIPE_SECRET_KEY` | From Stripe Dashboard → Developers → API keys (test mode) |
-| `STRIPE_WEBHOOK_SECRET` | From `stripe listen` output (see below) or your webhook endpoint settings |
-| `ADMIN_EMAIL` / `ADMIN_PASSWORD` | Credentials for the seeded admin account |
-
-### 3. Database Setup
-
-```bash
-npx prisma generate
-npx prisma migrate dev --name init
-npm run prisma:seed
-```
-
-The seed script creates:
-- An **admin** user (`ADMIN_EMAIL` / `ADMIN_PASSWORD` from `.env`)
-- A sample landlord: `landlord@rentnest.com` / `Landlord123!`
-- A sample tenant: `tenant@rentnest.com` / `Tenant123!`
-- 4 categories and 2 sample properties
-
-### 4. Run the Server
-
-```bash
-npm run dev
-```
-
-Server runs at `http://localhost:5000`.
-
-### 5. Stripe Webhook (local testing)
-
-```bash
-stripe listen --forward-to localhost:5000/api/payments/webhook
-```
-
-Copy the printed webhook signing secret into `STRIPE_WEBHOOK_SECRET` in `.env`.
-
-> 💡 If you can't expose a public webhook URL for grading, use `POST /api/payments/confirm` with the Stripe `session_id` — it verifies payment status directly with Stripe as a fallback to the webhook.
+> [!CAUTION]
+> **MANDATORY - READ CAREFULLY**
+> 
+> The following **SIX requirements are MANDATORY**:
+> 1. **API Integration & Documentation** - Consume all required backend endpoints. Provide a brief `API_INTEGRATION.md` file mapping frontend components to backend endpoints.
+> 2. **Consistent UI Error Handling** - All API errors and form validation errors must show user-friendly, structured UI feedback (e.g., Toast notifications, inline form errors, Error Boundaries).
+> 3. **Commits** - 20 meaningful *frontend* commits with descriptive messages (e.g., `feat: add role-based dashboard layout`, `fix: resolve stripe checkout redirect loop`).
+> 4. **Form Validation** - Client-side validation on all forms using **Zod + React Hook Form** (or Next.js Server Actions with Zod), with clear error messages.
+> 5. **Admin Credentials** - Provide working admin email & password to test the deployed frontend application.
+> 6. **Payment Integration** - Must integrate the frontend flow for **Stripe** (Checkout/Elements) or **SSLCommerz**. Simulated/fake payments (Cash on Delivery, Pay Later) are **NOT** accepted. Must handle success/cancel redirect pages.
+>
+> ❌ **Failure to complete any of these = 0 MARKS**
 
 ---
 
-## API Endpoints
+## 📊 Marks Distribution
 
-All responses follow this shape:
-```json
-{ "success": true, "statusCode": 200, "message": "...", "data": {}, "meta": {} }
-```
-Errors:
-```json
-{ "success": false, "statusCode": 400, "message": "...", "errorDetails": {} }
-```
-
-### Auth
-| Method | Endpoint | Access | Description |
-|---|---|---|---|
-| POST | `/api/auth/register` | Public | Register as TENANT or LANDLORD |
-| POST | `/api/auth/login` | Public | Login, returns JWT (cookie + body) |
-| POST | `/api/auth/refresh-token` | Public (needs refresh cookie) | Get new access token |
-| GET | `/api/auth/me` | Authenticated | Get current user |
-
-### Users
-| Method | Endpoint | Access | Description |
-|---|---|---|---|
-| PUT | `/api/users/my-profile` | Authenticated | Update name/phone |
-
-### Categories
-| Method | Endpoint | Access | Description |
-|---|---|---|---|
-| GET | `/api/categories` | Public | List all categories |
-| POST | `/api/categories` | Admin | Create category |
-| PATCH | `/api/categories/:categoryId` | Admin | Update category |
-| DELETE | `/api/categories/:categoryId` | Admin | Delete category |
-
-### Properties (Public)
-| Method | Endpoint | Access | Description |
-|---|---|---|---|
-| GET | `/api/properties` | Public | List properties (filters: `searchTerm`, `city`, `categoryId`, `minPrice`, `maxPrice`, `bedrooms`, `page`, `limit`, `sortBy`, `sortOrder`) |
-| GET | `/api/properties/:propertyId` | Public | Property details + reviews |
-
-### Landlord
-| Method | Endpoint | Access | Description |
-|---|---|---|---|
-| POST | `/api/landlord/properties` | Landlord | Create listing |
-| GET | `/api/landlord/properties` | Landlord | Get my listings |
-| PUT | `/api/landlord/properties/:propertyId` | Landlord | Update listing |
-| DELETE | `/api/landlord/properties/:propertyId` | Landlord | Delete listing |
-| GET | `/api/landlord/requests` | Landlord | Rental requests on my properties |
-| PATCH | `/api/landlord/requests/:rentalId` | Landlord | Approve/reject request (`{ "status": "APPROVED" }`) |
-
-### Rentals (Tenant)
-| Method | Endpoint | Access | Description |
-|---|---|---|---|
-| POST | `/api/rentals` | Tenant | Submit rental request |
-| GET | `/api/rentals` | Tenant | My rental requests |
-| GET | `/api/rentals/:rentalId` | Authenticated (owner/landlord/admin) | Rental request details |
-
-### Payments (Stripe)
-| Method | Endpoint | Access | Description |
-|---|---|---|---|
-| POST | `/api/payments/create` | Tenant | Create Stripe Checkout session for an `APPROVED` rental (`{ "rentalRequestId": "..." }`) |
-| POST | `/api/payments/webhook` | Stripe only | Webhook — confirms payment, marks rental `ACTIVE` |
-| POST | `/api/payments/confirm` | Tenant | Manual fallback — verify a session by `sessionId` |
-| GET | `/api/payments` | Tenant | My payment history |
-| GET | `/api/payments/:paymentId` | Authenticated (owner/admin) | Payment details |
-
-### Reviews
-| Method | Endpoint | Access | Description |
-|---|---|---|---|
-| POST | `/api/reviews` | Tenant | Review after `ACTIVE`/`COMPLETED` rental (`{ "rentalRequestId", "rating", "comment" }`) |
-
-### Admin
-| Method | Endpoint | Access | Description |
-|---|---|---|---|
-| GET | `/api/admin/users` | Admin | List all users |
-| PATCH | `/api/admin/users/:userId` | Admin | Ban/unban (`{ "activeStatus": "BLOCKED" }`) |
-| GET | `/api/admin/properties` | Admin | List all properties |
-| GET | `/api/admin/rentals` | Admin | List all rental requests |
+| # | Category | Weight | Details |
+|:-:|----------|:------:|---------|
+| 1 | UI/UX Design & Responsiveness | 20% | Modern, clean UI, mobile-first responsive design, loading skeletons, toast messages, dark/light mode (optional but bonus) |
+| 2 | State Management & Data Fetching | 20% | Proper use of Next.js App Router (Server/Client Components), TanStack Query (or SWR), and global state (Zustand/Context) where appropriate |
+| 3 | Commit History | 10% | 20 meaningful frontend commits with conventional commit standards |
+| 4 | Error Handling & Validation | 10% | Zod validation, React Hook Form, UI error boundaries, graceful 404/500 pages |
+| 5 | Core Functionality | 20% | Auth flows (JWT storage, protected routes via Middleware), role-based UI rendering, full CRUD via UI |
+| 6 | Payment Integration | 10% | Frontend payment flow (Stripe Checkout/SSLCommerz redirect), handling success/failure routes, updating UI post-payment |
+| 7 | Video Explanation | 10% | 7-10 min frontend walkthrough video |
 
 ---
 
-## Rental Request Lifecycle
+## 📅 Timeline
 
-```
-PENDING → APPROVED → (payment via Stripe) → ACTIVE → COMPLETED
-        → REJECTED
+| Deadline | Maximum Marks |
+|----------|:-------------:|
+| **August 2, 2026, 11:59 PM** | 60 Marks |
+| **August 3, 2026, 11:59 PM** | 50 Marks |
+| **August 4 to August 24, 2026, 11:59 PM** | 30 Marks |
+
+> **Note:** If you want to join early job placement, you must obtain at least **55 marks** within the August 2 deadline (60 Marks) or **42 marks** within the August 3 deadline (50 Marks).
+
+---
+
+## 📦 What to Submit
+
+| Item | Required |
+|------|:--------:|
+| Frontend GitHub Repo |
+| Live Frontend URL (Vercel) |
+| Backend API URL (Your own or provided) |
+| Demo Video (7-10 min) |
+| Admin Credentials |
+
+**Example:**
+```text
+Frontend Repo    : https://github.com/your-username/rentnest-frontend
+Live Frontend    : https://rentnest-app.vercel.app
+Backend API      : https://rentnest-api.vercel.app (or mock data setup)
+Demo Video       : https://drive.google.com/file/d/xxx/view
+Admin Email      : admin@rentnest.com
+Admin Password   : admin123
 ```
 
 ---
 
-## Project Structure
+## 🎥 Video Explanation Guide
 
-```
-src/
-  app.ts               # Express app + route mounting
-  server.ts            # Entry point
-  config/              # Env config
-  lib/                 # Prisma client, Stripe client
-  middlewares/         # auth, error handler, notFound
-  utils/               # catchAsync, sendResponse, jwt, AppError, validateRequest
-  modules/
-    auth/  user/  category/  property/  rental/  payment/  review/  admin/
-      *.interface.ts   *.validation.ts   *.service.ts   *.controller.ts   *.route.ts
-prisma/
-  schema/              # Split Prisma schema files
-  seed.ts
-```
+**Language:** English or Bengali
+
+**What to Cover:**
+1. Project overview & Next.js architecture (App Router, folder structure).
+2. Demonstrate all 3 roles working via the **actual UI** (Customer/Tenant, Provider/Landlord/Technician, Admin). Show how the UI adapts per role.
+3. Show CRUD operations via the UI (e.g., creating an item, updating status, deleting).
+4. Demonstrate form validation (show an error triggering) and error handling (e.g., network error toast).
+5. Walk through the Payment Integration flow (from clicking "Pay" to the success page).
+6. Briefly explain one technical challenge you solved (e.g., middleware auth, state management, payment webhook handling).
+
+**Recording Options:**
+- **Loom** - Record & share link directly.
+- **OBS** - Record & upload to Google Drive (set "Anyone with link" access).
 
 ---
 
-## Deployment (Vercel)
+## 🛠️ Tech Stack
 
-This repo includes `api/index.ts` + `vercel.json` for serverless deployment on Vercel.
+### Frontend
+| Technology | Purpose |
+|------------|---------|
+| **Next.js** (App Router) | React Framework, Routing, Server Components |
+| **TypeScript** | Type safety (Mandatory) |
+| **Tailwind CSS** | Styling (Shadcn UI, DaisyUI, or custom components allowed) |
+| **React Hook Form + Zod** | Form state management and schema validation |
+| **Fetch**, **TanStack Query (React Query)** or **SWR** | Server state management and data fetching |
+| **Auth.js** or **Custom JWT Middleware** | Authentication and protected routes |
+| **Stripe.js** or **SSLCommerz JS** | Frontend payment gateway integration |
 
-1. Push to GitHub
-2. Import the repo in Vercel
-3. Add all `.env` variables in Vercel → Project Settings → Environment Variables
-4. Set the **Stripe webhook endpoint** in your Stripe Dashboard to `https://your-app.vercel.app/api/payments/webhook` and copy the signing secret into `STRIPE_WEBHOOK_SECRET`
-5. Run `npx prisma migrate deploy` against your production database before/after first deploy
-
-(Render works too — just set the build command to `npm run build` and start command to `npm start`.)
+### Deployment
+| Service | Purpose |
+|---------|---------| 
+| **Vercel/Render** | Frontend application deployment (Recommended) |
 
 ---
 
-## Admin Credentials (for grading)
+## 🎯 Key Rules
 
-```
-Email    : (value of ADMIN_EMAIL in your .env)
-Password : (value of ADMIN_PASSWORD in your .env)
-```
+- **Roles**: Each project has 3 fixed roles. The UI must dynamically render navigation, dashboards, and actions based on the authenticated user's role. Use Next.js Middleware for route protection.
+- **Payment**: Payment integration is **MANDATORY**. The frontend must successfully initiate the payment (e.g., redirect to Stripe Checkout or SSLCommerz gateway) and handle the return URL (success/cancel pages) gracefully, updating the UI accordingly.
+- **Backend Dependency**: You may connect to your own backend from a previous assignment, a partner's backend, or a provided mock backend. If using a mock, document it clearly, but real API integration is highly preferred.
+- **Performance**: Optimize images using `next/image`, implement loading states (`loading.tsx`), and handle errors gracefully (`error.tsx`).
 
-Default from `.env.example`: `admin@rentnest.com` / `Admin123!` — **change this before submitting** and note the final values in your submission.
+---
+
+## ⚠️ Important Notes
+
+> **Plagiarism** = 0 Marks. All UI components, logic, and integrations must be your original work. Using AI to generate entire pages without understanding or customization will result in mark deduction.
+
+**Good luck! Build a blazing-fast, beautiful, and robust Next.js frontend you're proud of.** 🚀

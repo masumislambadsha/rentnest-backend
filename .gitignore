@@ -4,3 +4,8 @@ dist
 generated
 *.log
 .getaibd/
+
+.vercel
+AGENTS.md
+rentnest-frontend
+project-nextjs-press-frontend-module-32
